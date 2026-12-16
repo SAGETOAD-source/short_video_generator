@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#243830"/><stop offset=".49" stop-color="#8a6344"/><stop offset="1" stop-color="#d6a16c"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffcf79" stop-opacity=".56"/><stop offset="1" stop-color="#ffbb70" stop-opacity="0"/></radialGradient>
+ <linearGradient id="low" x2=".7" y2="1"><stop stop-color="#30362a"/><stop offset="1" stop-color="#19221d"/></linearGradient>
+ <pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 4.5h5" stroke="#17170e" stroke-opacity=".13" stroke-width=".6"/></pattern>
+ <path id="fir" d="m0 0-8 18h4l-8 14h8l-10 18H-2v8h4v-8h12L4 32h8L4 18h4Z"/>
+</defs>
+<rect width="720" height="400" fill="url(#sky)"/>
+<ellipse cx="365" cy="150" rx="150" ry="135" fill="url(#glow)"/>
+<circle cx="365" cy="153" r="44" fill="#ffd48a"/>
+<g fill="none" stroke="#edd49a" opacity=".23"><path d="M36 174c79-9 159-4 215-6m-38 12 91-3m129-22c54-9 111-12 167-9m12 22 94-8m-694 30 71-1m513 15 104-11" stroke-width="2"/><path d="M26 101c63-6 152-4 195-4m276-17 191-8M98 111l78-2" stroke-width="1"/></g>
+<path fill="#a67958" d="M0 221 64 190 94 186 150 161 178 168 227 194 273 178 293 186 322 209 363 217 392 204 429 175 469 181 499 195 546 167 567 158 605 181 632 171 686 199 720 192v208H0Z"/>
+<path fill="#81654d" d="M0 235 74 217 121 201 137 197 194 206 249 239 284 239 326 226 353 224 386 237 429 229 476 202 511 205 550 219 596 211 641 229 720 218v182H0Z"/>
+<path fill="#5b5743" d="M0 243 51 229 88 237 134 252 193 263 240 256 286 244 320 251 345 270 396 267 443 244 477 250 501 262 545 255 583 239 624 241 659 254 720 251v149H0Z"/>
+<path fill="#41483a" d="M0 261 39 252 97 257 160 270 199 272 256 282 289 302 336 312 383 295 434 306 476 289 539 277 573 283 627 273 720 289v111H0Z"/>
+<path fill="url(#low)" d="M0 284 53 281 92 295 131 306 168 304 218 318 253 334 295 352 315 351 363 332 427 336 480 317 516 328 571 313 610 288 641 301 687 293 720 303v97H0Z"/>
+<g fill="#1a231c"><use href="#fir" transform="translate(44 257) scale(1.35)"/><use href="#fir" transform="translate(65 274) scale(.83)"/><use href="#fir" transform="translate(92 293) scale(.63)"/><use href="#fir" transform="translate(123 287) scale(.9)"/><use href="#fir" transform="translate(620 274) scale(.9)"/><use href="#fir" transform="translate(652 255) scale(1.24)"/><use href="#fir" transform="translate(693 232) scale(1.75)"/></g>
+<path fill="#151e17" d="m0 340 54-7 71 22 79 12 61 13 53-5 45 11 73-5 54-11 72-12 78-37 80 11v68H0Z"/>
+<rect width="720" height="400" fill="url(#lines)"/>
+</svg>

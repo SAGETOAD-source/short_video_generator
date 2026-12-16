@@ -2,6 +2,8 @@
 
 ShortsCraft turns your own footage into vertical clips. The default project is the browser editor: pick a file, use **Find highlights** or set the in and out points manually, preview the result, adjust framing and audio, then export a 720 × 1280 MP4. It doesn't upload your video, require an account, or add a watermark.
 
+The product homepage shows the workflow and links straight to `studio.html`. **Try the sample** opens the editor with an original, silent landscape animation and an editable 6–14 second cut. The sample is fetched only when chosen.
+
 ## Run the web app
 
 Use Node 22 or newer.

@@ -8,6 +8,7 @@ const play = $('play'), exportButton = $('export'), cancel = $('cancel'), progre
 const error = $('file-error'), status = $('status'), download = $('download');
 const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
 const floor = time => Math.floor(time*100)/100;
+let demoSource=null;
 let source=null, sourceUrl='', resultUrl='', request=null, loadingFile=0;
 let previewEnd=null, pendingPlay=null, playing=false, previewTimer=0;
 let maxTime=0, engine=null, engineReady=false, hasExported=false;
@@ -124,14 +125,16 @@ video.addEventListener('loadedmetadata',() => {
     resetSource(); fileError('Use a video 0.5 seconds to 1 hour long, no more than 4096 pixels per side.'); report('Choose a shorter or smaller source.'); return;
   }
   maxTime=floor(duration);
-  start.value='0'; end.value=String(Math.min(15,maxTime));
+  const demo=source===demoSource && maxTime>=14;
+  start.value=demo?'6':'0'; end.value=demo?'14':String(Math.min(15,maxTime));
+  if(demo) video.currentTime=6;
   seek.max=start.max=end.max=String(maxTime);
   $('filename').textContent=source.name;
   $('file-detail').textContent=`${width} × ${height} · ${formatTime(maxTime)} · ${(source.size/1e6).toFixed(1)} MB`;
   $('file-label-text').textContent='Change video'; $('source-state').textContent='SOURCE READY';
   video.hidden=false; $('empty').hidden=true;
   $('guides').hidden=!$('safe').checked;
-  report('Set your in and out points, then export.');
+  report(demo?'Sample cut set to 00:06–00:14. Preview it or change the cut.':'Set your in and out points, then export.');
   scanNote(maxTime<3?'Use a video at least 3 seconds long to find highlights.':'Find changes in motion or audio in your video.');
   updateTime(); updateRange();
 });
@@ -351,3 +354,16 @@ window.addEventListener('pagehide',()=>{
   else shutdownEngine();
 });
 updateRange();
+
+if(new URLSearchParams(location.search).get('demo')==='1'){
+  const revision=loadingFile;
+  report('Opening the included sample…');
+  fetch(relative('./ridge-sample.mp4'),{signal:AbortSignal.timeout(10000)})
+    .then(response=>{if(!response.ok) throw new Error('Sample unavailable'); return response.blob();})
+    .then(blob=>{
+      if(revision!==loadingFile) return;
+      demoSource=new File([blob],'Last light · sample.mp4',{type:'video/mp4'});
+      return pick(demoSource);
+    })
+    .catch(()=>{if(revision===loadingFile) report('Couldn’t open the sample. You can still choose your own video.',true);});
+}

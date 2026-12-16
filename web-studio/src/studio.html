@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Trim your own footage into 9:16 MP4 clips, right in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; media-src blob:; connect-src 'self'; worker-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Clip editor · ShortsCraft</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to editor</a>
+<header class="mast">
+ <div class="shell mast-inner">
+   <a class="brand" href="./" aria-label="ShortsCraft homepage"><img src="./mark.svg" width="34" height="34" alt="">ShortsCraft</a>
+   <span class="local"><span aria-hidden="true"></span> On-device editor</span>
+ </div>
+</header>
+<main id="workspace" class="shell">
+ <section class="intro" aria-labelledby="title">
+   <h1>Clip editor</h1>
+   <p>Trim your video into a vertical short.</p>
+   <span class="edition" aria-hidden="true">STUDIO / 01</span>
+ </section>
+ <section class="source" id="drop" aria-label="Source footage">
+   <div class="source-copy"><p class="label">SOURCE</p><strong id="filename">Your footage</strong><p id="file-detail">MP4, MOV or WebM · up to 100 MB</p></div>
+   <label id="file-label" class="button pale file-label" for="file"><span aria-hidden="true">＋</span> <span id="file-label-text">Choose video</span><input type="file" id="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" aria-label="Choose video"></label>
+ </section>
+ <p id="file-error" class="error file-error" role="alert" hidden></p>
+ <div class="workspace">
+   <section class="monitor panel" aria-labelledby="monitor-title">
+     <div class="panel-header"><h2 id="monitor-title">Preview</h2><div class="panel-meta"><span id="source-state">NO VIDEO</span><span class="ratio">9:16</span></div></div>
+     <div class="stage" id="stage">
+       <div class="frame" id="frame">
+         <div id="empty"><svg viewBox="0 0 72 74" width="72" height="74" fill="none" aria-hidden="true"><rect x="15" y="4" width="42" height="66" rx="5" stroke="currentColor" stroke-opacity=".45"/><path d="M25 25v-5h5m12 0h5v5m0 23v5h-5m-12 0h-5v-5" stroke="currentColor" stroke-width="1.5"/><path d="m32 30 11 7-11 7V30Z" fill="currentColor"/></svg><p>No video loaded</p></div>
+         <video id="video" preload="metadata" playsinline aria-label="Vertical preview" hidden></video>
+         <div id="guides" class="guides" aria-hidden="true" hidden></div>
+       </div>
+     </div>
+     <div class="transport">
+       <button class="button transport-play" id="play" type="button" disabled><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="m5 2 10 6-10 6z"/></svg><span id="play-text">Play selection</span></button>
+       <div class="scrub"><label class="sr" for="seek">Preview position</label>
+         <svg class="trim-track" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true"><rect class="track-back" width="1000" height="30"/><rect id="selection" width="0" height="30"/><path class="track-ticks" d="M100 21v9m100-9v9m100-9v9m100-9v9m100-9v9m100-9v9m100-9v9m100-9v9m100-9v9"/></svg>
+         <input id="seek" type="range" min="0" max="1" step="0.01" value="0" disabled></div>
+       <output id="clock" for="seek">00:00 / 00:00</output>
+     </div>
+   </section>
+   <aside class="inspector" aria-label="Edit and export">
+ <section class="panel highlights" aria-labelledby="hl-title">
+   <div class="highlight-bar">
+     <div><h2 id="hl-title">Highlights</h2><p id="scan-status" class="hint" role="status">Find possible cuts from your footage.</p></div>
+     <button class="button scan-button" id="scan" type="button" disabled>Find highlights</button>
+     <button class="button" id="stop-scan" type="button" hidden>Cancel scan</button>
+   </div>
+   <details id="caption-tools" class="caption-tools" hidden>
+     <summary>Use a caption file <small>SRT / VTT</small></summary>
+     <div class="caption-inner">
+     <label class="button file-label" id="caption-label" for="caption-file">Add captions <input id="caption-file" type="file" accept=".srt,.vtt" aria-label="Add SRT or VTT captions" aria-describedby="caption-status"></label>
+     <button class="button" type="button" id="remove-caption" hidden>Remove captions</button>
+     <p id="caption-status" class="hint" role="status">Optional SRT or VTT from this video. Helps keep the setup and payoff together.</p>
+     </div>
+   </details>
+   <progress id="scan-progress" max="100" aria-label="Highlight scan progress" hidden></progress>
+   <ol id="suggestions" class="suggestions" hidden></ol>
+ </section>
+
+     <section class="panel edit" aria-labelledby="edit-title">
+       <div class="panel-header"><h2 id="edit-title">Trim & frame</h2><span id="duration" class="duration">0.00 s</span></div>
+       <fieldset id="edits" disabled>
+         <legend class="sr">Clip options</legend>
+         <div class="range-fields">
+           <div><label for="start">In <small>sec</small></label><input id="start" type="number" min="0" step="0.01" required value="0"><button class="mark" type="button" data-mark="start">Use playhead</button></div>
+           <div><label for="end">Out <small>sec</small></label><input id="end" type="number" min="0" step="0.01" required value="0"><button class="mark" type="button" data-mark="end">Use playhead</button></div>
+         </div>
+         <p id="range-note" class="hint">Choose a clip from 0.5 to 60 seconds.</p>
+         <div class="divider"></div>
+         <label for="frame-mode">Framing</label>
+         <select id="frame-mode"><option value="fill">Fill frame · center crop</option><option value="fit">Fit full video · black bars</option></select>
+         <label class="toggle"><input id="sound" type="checkbox" checked> Keep source audio</label>
+         <label class="toggle"><input id="safe" type="checkbox"> Show safe-area guides</label>
+       </fieldset>
+     </section>
+     <section class="panel export" aria-labelledby="export-title">
+       <div class="panel-header"><h2 id="export-title">Export</h2><span class="ratio">MP4</span></div>
+       <p class="spec">720 × 1280 <span>·</span> 30 fps</p>
+       <div class="export-actions">
+         <button class="button primary" id="export" type="button" disabled>Export clip <span aria-hidden="true">→</span></button>
+         <button class="button" id="cancel" type="button" hidden>Cancel</button>
+       </div>
+       <progress id="progress" max="100" aria-label="Clip export progress" hidden></progress>
+       <p id="status" class="hint" role="status">Choose a video to get started.</p>
+       <a class="button pale download" id="download" download="shortscraft-clip.mp4" hidden>Download MP4 <span aria-hidden="true">↓</span></a>
+     </section>
+   </aside>
+ </div>
+ <footer><a href="./notices.html">Open-source notices</a><span>Nothing leaves your browser.</span></footer>
+</main>
+</body>
+</html>
