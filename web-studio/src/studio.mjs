@@ -1,3 +1,4 @@
+import {MAX_CAPTION_BYTES,parseCaptions,rankCaptions} from './captions.mjs';
 import {findHighlights} from './highlights.mjs';
 import {MAX_FILE_BYTES, MAX_SOURCE_TIME, validRange, trimArgs, filenameFor} from './trim.mjs';
 
@@ -10,7 +11,9 @@ const floor = time => Math.floor(time*100)/100;
 let source=null, sourceUrl='', resultUrl='', request=null, loadingFile=0;
 let previewEnd=null, pendingPlay=null, playing=false, previewTimer=0;
 let maxTime=0, engine=null, engineReady=false, hasExported=false;
-let scanTask=null, suggested=[];
+let scanTask=null, suggested=[], captionCues=[], captionName="", captionRead=0, captionLoading=false;
+const captionInput=$('caption-file'), removeCaption=$('remove-caption'), captionStatus=$('caption-status');
+const captionHint='Optional SRT or VTT from this video. Helps keep the setup and payoff together.';
 const scan=$('scan'), stopScan=$('stop-scan'), scanProgress=$('scan-progress'), cuts=$('suggestions');
 
 const relative = path => new URL(path,import.meta.url).href;
@@ -35,7 +38,11 @@ function updateRange() {
   seek.disabled=!ready||!!request;
   play.disabled=!valid||!!request;
   exportButton.disabled=!valid||!!request||!!scanTask;
-  scan.disabled=!ready||maxTime<3||!!request||!!scanTask;
+  scan.disabled=!ready||maxTime<3||!!request||!!scanTask||captionLoading;
+  $('caption-tools').hidden=!ready||maxTime<7;
+  captionInput.disabled=removeCaption.disabled=!!request||!!scanTask;
+  $('caption-label').setAttribute('aria-disabled',String(captionInput.disabled));
+  removeCaption.hidden=!captionName;
   for(const button of cuts.querySelectorAll('button')) {
     button.disabled=!!request||!!scanTask;
     const matches=Math.abs(Number(button.dataset.start)-value.start)<.01&&Math.abs(Number(button.dataset.end)-value.end)<.01;
@@ -80,6 +87,7 @@ function beginPlay(target) {
 function resetSource() {
   stopPreview(); clearResult(); source=null; maxTime=0;
   if(scanTask) {scanTask.controller.abort(); clearScan(scanTask);}
+  captionRead++; captionCues=[]; captionName=''; captionLoading=false; captionInput.value=''; captionStatus.textContent=captionHint;
   suggested=[]; drawSuggestions(); scanNote('Find changes in motion or audio in your video.');
   video.hidden=true; $('empty').hidden=false; $('guides').hidden=true;
   if(sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -244,6 +252,36 @@ exportButton.addEventListener('click',async()=>{
   } finally {conclude(task);}
 });
 const scanNote=(note)=>{$('scan-status').textContent=note;};
+function invalidateSuggestions(){
+  suggested=[]; drawSuggestions();
+  scanNote(captionName?'Find highlights using your captions.':'Find changes in motion or audio in your video.');
+}
+captionInput.addEventListener('change',async()=>{
+  const file=captionInput.files?.[0]; captionInput.value='';
+  if(!file||!source||request||scanTask||maxTime<7) return;
+  const token=++captionRead;
+  captionLoading=true; updateRange();
+  captionStatus.textContent='Reading captions on this device…';
+  try{
+    if(!/\.(srt|vtt)$/i.test(file.name)||file.size>MAX_CAPTION_BYTES||!file.size)
+      throw new Error('Choose an SRT or VTT file no larger than 512 KB.');
+    const raw=await file.text();
+    if(token!==captionRead) return;
+    const lines=parseCaptions(raw,maxTime);
+    if(!lines.length) throw new Error('No timed captions match this video. Try its original SRT or VTT file.');
+    captionCues=lines; captionName=file.name;
+    invalidateSuggestions();
+    captionStatus.textContent=captionName+' added. Captions stay on this device.';
+  }catch(error){
+    if(token===captionRead) captionStatus.textContent=(error.name==='NotReadableError'?'Couldn’t read that file. Choose it again.':error.message)+(captionName?' Still using '+captionName+'.':'');
+  }finally{
+    if(token===captionRead){captionLoading=false;updateRange();}
+  }
+});
+removeCaption.addEventListener('click',()=>{
+  captionRead++; captionLoading=false; captionName=''; captionCues=[];
+  invalidateSuggestions(); captionStatus.textContent=captionHint; captionInput.focus();
+});
 function drawSuggestions() {
   cuts.replaceChildren();
   cuts.hidden=!suggested.length;
@@ -281,7 +319,7 @@ stopScan.addEventListener('click',()=>{
   scanNote('Scan canceled. Your cut is unchanged.'); scan.focus();
 });
 scan.addEventListener('click',async()=>{
-  if(!source||!sourceUrl||maxTime<3||request||scanTask)return;
+  if(!source||!sourceUrl||maxTime<3||request||scanTask||captionLoading)return;
   const controller=new AbortController();
   const task={controller,timeout:0};
   scanTask=task;
@@ -295,11 +333,13 @@ scan.addEventListener('click',async()=>{
   stopPreview(); updateRange();
   scanNote('Checking your video on this device…');
   try{
-    const list=await findHighlights({file:source,url:sourceUrl,duration:maxTime,signal:controller.signal,
+    const captionCuts=rankCaptions(captionCues,maxTime);
+    const list=captionCuts.length?captionCuts:await findHighlights({file:source,url:sourceUrl,duration:maxTime,signal:controller.signal,
       onProgress:fraction=>{if(scanTask===task) scanProgress.value=Math.round(fraction*94);}});
     if(scanTask!==task || controller.signal.aborted) return;
     suggested=list; drawSuggestions();
-    scanNote(list.length?`Found ${list.length} possible ${list.length===1?'cut':'cuts'}. Pick one to preview or edit it.`:'No clear highlights found. You can still set the cut manually.');
+    const label=captionCuts.length?'From captions: ':captionName?'No clear caption cut. Using motion and audio: ':'';
+    scanNote(label+(list.length?`Found ${list.length} possible ${list.length===1?'cut':'cuts'}. Pick one to preview or edit it.`:'No clear highlights found. You can still set the cut manually.'));
   }catch{
     if(scanTask===task&&!controller.signal.aborted) scanNote('Couldn’t scan this video. You can still trim it manually.');
   }finally{clearScan(task);}

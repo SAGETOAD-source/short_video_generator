@@ -16,7 +16,7 @@ Open the loopback address printed in the terminal. `npm run build` creates a sta
 npm --prefix web-studio test
 ```
 
-Highlight suggestions are optional, on-device estimates from sampled visual changes and, when the browser can read it, changes in audio energy. They do not understand what is said or predict virality. Very long, quiet, or still footage can return no suggestions; manual editing remains available.
+**For speech clips:** after choosing your video, add its matching SRT or WebVTT file and select **Find highlights**. The editor uses timed text, sentence endings, and pauses to suggest editable cuts that keep the setup with the answer or payoff. It does not transcribe speech, burn captions onto the video, or predict virality. It works best with punctuated captions and clear pauses. With no usable caption cut, it falls back to local visual changes and, where available, audio energy. No captions or video are uploaded.
 
 The browser editor has no back end, external ingest, or automatic posting. The earlier YouTube-oriented prototype is retained in the repository as experimental code and is not part of the static release; do not expose its server publicly. An alternative for larger, supported local sources is the [local Clip Desk](clip-desk/README.md), which uses installed desktop FFmpeg rather than a browser encoder.
 
