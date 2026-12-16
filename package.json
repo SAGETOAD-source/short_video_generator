@@ -4,11 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run build && npm --prefix web-studio run serve",
     "server": "node --env-file=.env server/index.mjs",
-    "dev:all": "concurrently \"npm run dev\" \"npm run server\"",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev:all": "concurrently \"npm run dev:experimental\" \"npm run server\"",
+    "build": "npm ci --prefix web-studio --ignore-scripts --no-audit --no-fund && npm --prefix web-studio run build",
+    "preview": "npm --prefix web-studio run serve",
+    "dev:experimental": "vite",
+    "build:experimental": "vite build"
   },
   "dependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
