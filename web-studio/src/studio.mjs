@@ -48,6 +48,8 @@ function updateRange() {
     const matches=Math.abs(Number(button.dataset.start)-value.start)<.01&&Math.abs(Number(button.dataset.end)-value.end)<.01;
     button.setAttribute('aria-pressed',String(matches));
   }
+  $('selection').setAttribute('x',valid?String(1000*value.start/maxTime):'0');
+  $('selection').setAttribute('width',valid?String(1000*(value.end-value.start)/maxTime):'0');
   $('duration').textContent=valid?`${(value.end-value.start).toFixed(2)} s`:'0.00 s';
   $('range-note').textContent=ready&&!valid?'In and Out must be within the video, 0.5 to 60 seconds apart.':'Choose a clip from 0.5 to 60 seconds.';
 }
@@ -55,7 +57,6 @@ function updateTime() {
   if (!maxTime) return;
   const now=clamp(video.currentTime,0,maxTime);
   seek.value=String(now);
-  $('segment').value=100*now/maxTime;
   $('clock').value=`${formatTime(now)} / ${formatTime(maxTime)}`;
 }
 function stopPreview() {
@@ -87,14 +88,14 @@ function beginPlay(target) {
 function resetSource() {
   stopPreview(); clearResult(); source=null; maxTime=0;
   if(scanTask) {scanTask.controller.abort(); clearScan(scanTask);}
-  captionRead++; captionCues=[]; captionName=''; captionLoading=false; captionInput.value=''; captionStatus.textContent=captionHint;
+  $('caption-tools').open=false; captionRead++; captionCues=[]; captionName=''; captionLoading=false; captionInput.value=''; captionStatus.textContent=captionHint;
   suggested=[]; drawSuggestions(); scanNote('Find changes in motion or audio in your video.');
   video.hidden=true; $('empty').hidden=false; $('guides').hidden=true;
   if(sourceUrl) URL.revokeObjectURL(sourceUrl);
   sourceUrl=''; video.removeAttribute('src'); video.load();
-  $('filename').textContent='Start with a video'; $('file-detail').textContent='MP4, MOV or WebM · up to 100 MB';
+  $('filename').textContent='Your footage'; $('file-detail').textContent='MP4, MOV or WebM · up to 100 MB';
   $('file-label-text').textContent='Choose video'; $('source-state').textContent='NO VIDEO';
-  $('clock').value='00:00 / 00:00'; seek.value='0'; $('segment').value=0;
+  $('clock').value='00:00 / 00:00'; seek.value='0';
   start.value=end.value='0';
   updateRange();
 }
