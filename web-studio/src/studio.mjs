@@ -1,3 +1,4 @@
+import {findHighlights} from './highlights.mjs';
 import {MAX_FILE_BYTES, MAX_SOURCE_TIME, validRange, trimArgs, filenameFor} from './trim.mjs';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +10,8 @@ const floor = time => Math.floor(time*100)/100;
 let source=null, sourceUrl='', resultUrl='', request=null, loadingFile=0;
 let previewEnd=null, pendingPlay=null, playing=false, previewTimer=0;
 let maxTime=0, engine=null, engineReady=false, hasExported=false;
+let scanTask=null, suggested=[];
+const scan=$('scan'), stopScan=$('stop-scan'), scanProgress=$('scan-progress'), cuts=$('suggestions');
 
 const relative = path => new URL(path,import.meta.url).href;
 const formatTime = seconds => {
@@ -31,7 +34,13 @@ function updateRange() {
   $('file-label').setAttribute('aria-disabled',String(!!request));
   seek.disabled=!ready||!!request;
   play.disabled=!valid||!!request;
-  exportButton.disabled=!valid||!!request;
+  exportButton.disabled=!valid||!!request||!!scanTask;
+  scan.disabled=!ready||maxTime<3||!!request||!!scanTask;
+  for(const button of cuts.querySelectorAll('button')) {
+    button.disabled=!!request||!!scanTask;
+    const matches=Math.abs(Number(button.dataset.start)-value.start)<.01&&Math.abs(Number(button.dataset.end)-value.end)<.01;
+    button.setAttribute('aria-pressed',String(matches));
+  }
   $('duration').textContent=valid?`${(value.end-value.start).toFixed(2)} s`:'0.00 s';
   $('range-note').textContent=ready&&!valid?'In and Out must be within the video, 0.5 to 60 seconds apart.':'Choose a clip from 0.5 to 60 seconds.';
 }
@@ -70,6 +79,8 @@ function beginPlay(target) {
 }
 function resetSource() {
   stopPreview(); clearResult(); source=null; maxTime=0;
+  if(scanTask) {scanTask.controller.abort(); clearScan(scanTask);}
+  suggested=[]; drawSuggestions(); scanNote('Find changes in motion or audio in your video.');
   video.hidden=true; $('empty').hidden=false; $('guides').hidden=true;
   if(sourceUrl) URL.revokeObjectURL(sourceUrl);
   sourceUrl=''; video.removeAttribute('src'); video.load();
@@ -112,6 +123,7 @@ video.addEventListener('loadedmetadata',() => {
   video.hidden=false; $('empty').hidden=true;
   $('guides').hidden=!$('safe').checked;
   report('Set your in and out points, then export.');
+  scanNote(maxTime<3?'Use a video at least 3 seconds long to find highlights.':'Find changes in motion or audio in your video.');
   updateTime(); updateRange();
 });
 video.addEventListener('error',()=> {
@@ -168,7 +180,7 @@ cancel.addEventListener('click',()=>{
   conclude(task); report('Export canceled. Your cut is unchanged.'); exportButton.focus();
 });
 exportButton.addEventListener('click',async()=>{
-  if(request||!source||!maxTime) return;
+  if(request||scanTask||!source||!maxTime) return;
   if(!('WebAssembly' in window) || !('Worker' in window)) {report('This browser can’t encode clips. Try a recent Chrome or Edge.',true);return;}
   const chosen=source;
   const options=currentRange();
@@ -231,7 +243,69 @@ exportButton.addEventListener('click',async()=>{
     }
   } finally {conclude(task);}
 });
+const scanNote=(note)=>{$('scan-status').textContent=note;};
+function drawSuggestions() {
+  cuts.replaceChildren();
+  cuts.hidden=!suggested.length;
+  for(const [index,cut] of suggested.entries()){
+    const item=document.createElement('li'), button=document.createElement('button'), details=document.createElement('span');
+    const timing=document.createElement('strong'), reason=document.createElement('small'), arrow=document.createElement('span');
+    timing.textContent=`${formatTime(cut.start)} – ${formatTime(cut.end)}`;
+    reason.textContent=cut.reason;
+    arrow.textContent='↳'; arrow.setAttribute('aria-hidden','true');
+    details.append(timing,reason);
+    button.className='button cut'; button.type='button';
+    button.dataset.start=String(cut.start); button.dataset.end=String(cut.end);
+    button.setAttribute('aria-label',`Use suggestion ${index+1}: ${timing.textContent}, ${cut.reason}`);
+    button.append(details,arrow);
+    button.addEventListener('click',()=>{
+      if(request||scanTask) return;
+      stopPreview(); start.value=String(cut.start); end.value=String(cut.end);
+      optionsChanged(); video.currentTime=cut.start; updateTime();
+      report('Suggested cut selected. Preview it or export.');
+    });
+    item.append(button); cuts.append(item);
+  }
+  updateRange();
+}
+function clearScan(task){
+  if(scanTask!==task) return;
+  clearTimeout(task.timeout); scanTask=null;
+  scanProgress.hidden=stopScan.hidden=true; scan.hidden=false;
+  updateRange();
+}
+stopScan.addEventListener('click',()=>{
+  if(!scanTask)return;
+  const task=scanTask;
+  task.controller.abort(); clearScan(task);
+  scanNote('Scan canceled. Your cut is unchanged.'); scan.focus();
+});
+scan.addEventListener('click',async()=>{
+  if(!source||!sourceUrl||maxTime<3||request||scanTask)return;
+  const controller=new AbortController();
+  const task={controller,timeout:0};
+  scanTask=task;
+  task.timeout=setTimeout(()=>{
+    if(scanTask!==task) return;
+    controller.abort(); clearScan(task);
+    scanNote('Scan took too long on this device. Try a shorter source or trim manually.');
+  },35000);
+  scan.hidden=true; stopScan.hidden=scanProgress.hidden=false;
+  scanProgress.value=0;
+  stopPreview(); updateRange();
+  scanNote('Checking your video on this device…');
+  try{
+    const list=await findHighlights({file:source,url:sourceUrl,duration:maxTime,signal:controller.signal,
+      onProgress:fraction=>{if(scanTask===task) scanProgress.value=Math.round(fraction*94);}});
+    if(scanTask!==task || controller.signal.aborted) return;
+    suggested=list; drawSuggestions();
+    scanNote(list.length?`Found ${list.length} possible ${list.length===1?'cut':'cuts'}. Pick one to preview or edit it.`:'No clear highlights found. You can still set the cut manually.');
+  }catch{
+    if(scanTask===task&&!controller.signal.aborted) scanNote('Couldn’t scan this video. You can still trim it manually.');
+  }finally{clearScan(task);}
+});
 window.addEventListener('pagehide',()=>{
+  if(scanTask){const task=scanTask; task.controller.abort(); clearScan(task); scanNote('Scan stopped when you left the editor.');}
   if(request) {const task=request; shutdownEngine(); conclude(task); report('Export stopped when you left the editor.');}
   else shutdownEngine();
 });

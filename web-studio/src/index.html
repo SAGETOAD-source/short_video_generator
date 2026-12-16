@@ -23,13 +23,22 @@
  <section class="intro" aria-labelledby="title">
    <p class="label">VERTICAL VIDEO STUDIO</p>
    <h1>Find the cut.<br class="small-break"> <em>Make it vertical.</em></h1>
-   <p>Trim your own footage for Shorts, Reels and TikTok. No uploads, accounts or watermarks.</p>
+   <p>Find moments in your own footage, then turn them into Shorts, Reels or TikToks. Your video stays in this tab.</p>
  </section>
  <section class="source" id="drop" aria-label="Source footage">
    <div class="source-copy"><p class="label">01 / SOURCE FOOTAGE</p><strong id="filename">Start with a video</strong><p id="file-detail">MP4, MOV or WebM · up to 100 MB</p></div>
    <label id="file-label" class="button pale file-label" for="file"><span aria-hidden="true">＋</span> <span id="file-label-text">Choose video</span><input type="file" id="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" aria-label="Choose video"></label>
  </section>
  <p id="file-error" class="error file-error" role="alert" hidden></p>
+ <section class="panel highlights" aria-labelledby="hl-title">
+   <div class="highlight-bar">
+     <div><h2 id="hl-title">Suggested cuts</h2><p id="scan-status" class="hint" role="status">Find changes in motion or audio in your video.</p></div>
+     <button class="button scan-button" id="scan" type="button" disabled>Find highlights <span aria-hidden="true">⌁</span></button>
+     <button class="button" id="stop-scan" type="button" hidden>Cancel scan</button>
+   </div>
+   <progress id="scan-progress" max="100" aria-label="Highlight scan progress" hidden></progress>
+   <ol id="suggestions" class="suggestions" hidden></ol>
+ </section>
  <div class="workspace">
    <section class="monitor panel" aria-labelledby="monitor-title">
      <div class="panel-header"><h2 id="monitor-title">Preview</h2><div class="panel-meta"><span id="source-state">NO VIDEO</span><span class="ratio">9:16</span></div></div>
